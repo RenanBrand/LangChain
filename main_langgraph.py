@@ -3,13 +3,16 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from dotenv import load_dotenv 
 from typing import Literal, TypedDict
+from langgraph.graph import StateGraph, START, END
+from langchain_core.runnables import RunnableConfig
+import asyncio
 import os
 
 load_dotenv()
 
 modelo = ChatAnthropic(
     model=os.getenv("CLAUDE_MODEL"),
-    temperature=os.getenv("CLAUDE_TEMPERATURE"),
+    temperature=1.0,
     api_key=os.getenv("CLAUDE_API_KEY")
 )
 
@@ -30,7 +33,7 @@ cadeia_passeios = prompt_consultor_de_passeios | modelo | StrOutputParser()
 cadeia_cafeterias = prompt_consultor_de_cafeterias | modelo | StrOutputParser()
 
 class Rota(TypedDict):
-  tipo: Literal["passeios", "cafeterias"]
+  destino: Literal["passeios", "cafeterias"]
 
 prompt_roteador = ChatPromptTemplate.from_messages(
   [
@@ -41,5 +44,48 @@ prompt_roteador = ChatPromptTemplate.from_messages(
 
 roteador = prompt_roteador | modelo.with_structured_output(Rota)
 
+class Estado(TypedDict):
+  query: str
+  destino: Rota
+  resposta: str
 
-print(assistente.invoke({"query": "Quais são os melhores restaurantes em João Pessoa, na Paraíba?"}))
+# Nós do grafo
+
+# no_roteador: recebe a query do usuário e retorna o destino (passeios ou cafeterias) 
+async def no_roteador(estado: Estado, config: RunnableConfig):
+  return {"destino": await roteador.ainvoke({"query": estado["query"]},config)}
+
+# no_passeios: recebe a query do usuário e retorna a resposta do consultor de passeios
+async def no_passeios(estado: Estado, config: RunnableConfig):
+  return {"resposta": await cadeia_passeios.ainvoke({"query": estado["query"]},config)}
+
+# no_cafeterias: recebe a query do usuário e retorna a resposta do consultor de cafeterias
+async def no_cafeterias(estado: Estado, config: RunnableConfig):
+  return {"resposta": await cadeia_cafeterias.ainvoke({"query": estado["query"]},config)}
+
+# Função para escolher o próximo nó com base no destino retornado pelo roteador
+def escolher_no(estado: Estado) -> Literal["passeios", "cafeterias"]:
+    return "passeios" if estado["destino"]["destino"] == "passeios" else "cafeterias"
+
+# Construção do grafo de estados
+grafo = StateGraph(Estado)
+grafo.add_node("rotear", no_roteador)
+grafo.add_node("passeios", no_passeios)
+grafo.add_node("cafeterias", no_cafeterias)
+
+# Adicionando as arestas do grafo
+grafo.add_edge(START, "rotear")
+grafo.add_conditional_edges("rotear", escolher_no)
+grafo.add_edge("passeios", END)
+grafo.add_edge("cafeterias", END)
+
+# Compilando o grafo em um aplicativo executável
+app = grafo.compile()
+
+# Exemplo de execução do aplicativo
+async def main():
+  resposta = await app.ainvoke({"query": "Quais são os melhores passeios em João Pessoa?"})
+  print(resposta["resposta"])
+
+# Exemplo de execução do aplicativo
+asyncio.run(main())
