@@ -49,9 +49,9 @@ modelo = ChatAnthropic(
     api_key=api_key
 )
 
-cadeia1 = prompt_cidade | modelo | parseador_destino # retorna {"cidade": ..., "motivo": ...}
-cadeia2 = prompt_restaurantes | modelo | parseador_restaurantes # retorna {"cidade": ..., "restaurantes": [...]}
-cadeia3 = prompt_cultural | modelo | StrOutputParser() # retorna texto
+cadeia1 = prompt_cidade | modelo | parseador_destino 
+cadeia2 = prompt_restaurantes | modelo | parseador_restaurantes 
+cadeia3 = prompt_cultural | modelo | StrOutputParser() 
 cadeia = cadeia1 | cadeia2 | cadeia3 # cria uma cadeia de execução com as três cadeias anteriores
 
 resposta = cadeia.invoke({"interesse": "praia"}) # invoca a cadeia com o input
