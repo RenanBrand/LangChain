@@ -1,36 +1,58 @@
-from langchain_openai import ChatOpenAI
+from langchain_anthropic import ChatAnthropic
 from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import JsonOutputParser, StrOutputParser
+from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 import os
 
 load_dotenv()
-api_key = os.getenv("OPENAI_API_KEY")
+api_key = os.getenv("CLAUDE_API_KEY")
 
-numero_dias = 7
-numero_criancas = 2
-atividade = "praia"
+class Destino(BaseModel):
+    cidade: str = Field(description="A cidade recomendada para visitar")
+    motivo: str = Field(description="O motivo pelo qual a cidade foi recomendada")
 
-modelo_de_prompt = PromptTemplate(
+class Restaurantes(BaseModel):
+    cidade: str = Field(description="A cidade recomendada para visitar")
+    restaurantes: list[str] = Field(description="Uma lista de restaurantes recomendados na cidade")
+
+parseador_destino = JsonOutputParser(pydantic_object=Destino) # cria um parser para o modelo de saída
+parseador_restaurantes = JsonOutputParser(pydantic_object=Restaurantes) # cria um parser para o modelo de saída
+
+prompt_cidade = PromptTemplate(
     template="""
-    Crie um roteiro de viagem de {dias} dias, 
-    para uma família com {numero_criancas} crianças,
-    que gostam de {atividade}
-    """
+    Sugira uma cidade dado ao meu interesse por {interesse}.
+    {formato_de_saida}
+    """,
+    input_variables=["interesse"],
+    partial_variables={"formato_de_saida": parseador_destino.get_format_instructions()}
 )
 
-prompt = modelo_de_prompt.format(
-    dias=numero_dias,
-    numero_criancas = numero_criancas,
-    atividade=atividade
+prompt_restaurantes = PromptTemplate(
+    template="""
+    Sugira alguns restaurantes na cidade de {cidade}.
+    {formato_de_saida}
+    """,
+    input_variables=["cidade"],
+    partial_variables={"formato_de_saida": parseador_restaurantes.get_format_instructions()}
 )
 
-print("Prompt : \n", prompt)
+prompt_cultural = PromptTemplate(
+    template="""
+    Sugira atividades e locais culturais em {cidade}.
+    """,
+    input_variables=["cidade"]
+)
 
-modelo = ChatOpenAI(
-    model="gpt-3.5-turbo", # modelo de linguagem
-    temperature=0.5, # quanto mais próximo de 0, mais conservador será o modelo
+modelo = ChatAnthropic(
+    model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), # modelo de linguagem
     api_key=api_key
 )
 
-resposta = modelo.invoke(prompt) # invoca o modelo com o prompt gerado
-print(resposta.content)
+cadeia1 = prompt_cidade | modelo | parseador_destino # retorna {"cidade": ..., "motivo": ...}
+cadeia2 = prompt_restaurantes | modelo | parseador_restaurantes # retorna {"cidade": ..., "restaurantes": [...]}
+cadeia3 = prompt_cultural | modelo | StrOutputParser() # retorna texto
+cadeia = cadeia1 | cadeia2 | cadeia3 # cria uma cadeia de execução com as três cadeias anteriores
+
+resposta = cadeia.invoke({"interesse": "praia"}) # invoca a cadeia com o input
+print(resposta)
