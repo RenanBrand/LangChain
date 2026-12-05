@@ -1,7 +1,7 @@
 import os
 import sys
 from dotenv import load_dotenv
-from langchain_anthropic import ChatAnthropic
+from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.chat_history import InMemoryChatMessageHistory
@@ -10,11 +10,11 @@ from langchain_core.runnables.history import RunnableWithMessageHistory
 sys.stdout.reconfigure(errors="replace")
 
 load_dotenv()
-api_key = os.getenv("CLAUDE_API_KEY")
-temperature = float(os.getenv("CLAUDE_TEMPERATURE"))
+api_key = os.getenv("OPENAI_API_KEY")
+temperature = float(os.getenv("OPENAI_TEMPERATURE", os.getenv("CLAUDE_TEMPERATURE", "0.7")))
 
-modelo = ChatAnthropic(
-    model=os.getenv("CLAUDE_MODEL"), # modelo de linguagem
+modelo = ChatOpenAI(
+    model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"), # modelo de linguagem
     api_key=api_key,
     temperature=temperature
 )

@@ -1,4 +1,4 @@
-from langchain_anthropic import ChatAnthropic
+from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from dotenv import load_dotenv 
@@ -10,10 +10,10 @@ import os
 
 load_dotenv()
 
-modelo = ChatAnthropic(
-    model=os.getenv("CLAUDE_MODEL"),
+modelo = ChatOpenAI(
+    model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
     temperature=1.0,
-    api_key=os.getenv("CLAUDE_API_KEY")
+    api_key=os.getenv("OPENAI_API_KEY")
 )
 
 prompt_consultor_de_passeios = ChatPromptTemplate.from_messages(

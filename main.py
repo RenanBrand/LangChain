@@ -1,5 +1,4 @@
-# from langchain_openai import ChatOpenAI
-from langchain_anthropic import ChatAnthropic
+from langchain_openai import ChatOpenAI
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import JsonOutputParser, StrOutputParser
 from pydantic import BaseModel, Field
@@ -9,7 +8,7 @@ import os
 
 # set_debug(True)
 load_dotenv()
-api_key = os.getenv("CLAUDE_API_KEY")
+api_key = os.getenv("OPENAI_API_KEY")
 
 class Destino(BaseModel):
     cidade: str = Field(description="A cidade recomendada para visitar")
@@ -47,16 +46,10 @@ prompt_cultural = PromptTemplate(
     input_variables=["cidade"]
 )
 
-modelo = ChatAnthropic(
-    model=os.getenv("CLAUDE_MODEL"), # modelo de linguagem
+modelo = ChatOpenAI(
+    model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"), # modelo de linguagem
     api_key=api_key
 )
-
-# modelo = ChatOpenAI(
-#     model="gpt-3.5-turbo",
-#     temperature=0.5,
-#     api_key=api_key
-# )
 
 cadeia1 = prompt_cidade | modelo | parseador_destino 
 cadeia2 = prompt_restaurantes | modelo | parseador_restaurantes 
