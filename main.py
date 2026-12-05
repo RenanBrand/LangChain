@@ -48,7 +48,7 @@ prompt_cultural = PromptTemplate(
 )
 
 modelo = ChatAnthropic(
-    model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), # modelo de linguagem
+    model=os.getenv("CLAUDE_MODEL"), # modelo de linguagem
     api_key=api_key
 )
 

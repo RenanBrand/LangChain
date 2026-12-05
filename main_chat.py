@@ -11,10 +11,12 @@ sys.stdout.reconfigure(errors="replace")
 
 load_dotenv()
 api_key = os.getenv("CLAUDE_API_KEY")
+temperature = float(os.getenv("CLAUDE_TEMPERATURE"))
 
 modelo = ChatAnthropic(
-    model=os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"), # modelo de linguagem
-    api_key=api_key
+    model=os.getenv("CLAUDE_MODEL"), # modelo de linguagem
+    api_key=api_key,
+    temperature=temperature
 )
 
 prompt_sugestao = ChatPromptTemplate.from_messages(
